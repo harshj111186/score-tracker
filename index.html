@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16302b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Scores">
+<meta name="description" content="Score counter: enter each player's points round by round. Lowest total ranks first.">
+<title>Score Tracker · lowest total wins</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+  :root{
+    --bg:#f3f1ec; --card:#ffffff; --ink:#1c1d1f; --muted:#6b6e72; --line:#e3e0d8;
+    --brand:#16302b; --brand-ink:#ffffff; --win:#1f7a4d; --win-bg:#e6f3ec;
+    --last:#b3412e; --last-bg:#fbeae6; --focus:#2f6fdf; --radius:16px;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif;
+    -webkit-tap-highlight-color:transparent;
+    padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+  button,input{font:inherit;color:inherit}
+  button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+  header{background:var(--brand);color:var(--brand-ink);
+    padding:calc(14px + env(safe-area-inset-top)) 18px 14px}
+  header .row{max-width:720px;margin:0 auto;display:flex;align-items:center;gap:12px}
+  header h1{font-size:20px;margin:0;font-weight:700;letter-spacing:-.01em;flex:1}
+  header small{display:block;font-weight:500;font-size:13px;opacity:.75}
+  .hbtn{background:rgba(255,255,255,.12);border:0;border-radius:999px;color:#fff;
+    padding:9px 14px;font-size:14px;font-weight:600}
+  .hbtn:active{background:rgba(255,255,255,.22)}
+  main{max-width:720px;margin:0 auto;padding:14px 12px;display:flex;flex-direction:column;gap:14px}
+  section{background:var(--card);border-radius:var(--radius);padding:16px;scroll-margin-top:12px;
+    box-shadow:0 1px 2px rgba(0,0,0,.05),0 0 0 1px var(--line)}
+  section h2{font-size:15px;margin:0 0 12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);
+    display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+  section h2 span{text-transform:none;letter-spacing:0;font-weight:500}
+  .empty{color:var(--muted);margin:4px 0;text-align:center;padding:8px 0}
+
+  /* Ranking */
+  .rank-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+  .rank-item{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;background:#faf9f6;
+    border:1px solid var(--line)}
+  .rank-item.first{background:var(--win-bg);border-color:#bfe0cd}
+  .rank-item.last{background:var(--last-bg);border-color:#f0c9c0}
+  .badge{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:800;
+    background:#ebe8e0;font-size:17px;font-variant-numeric:tabular-nums}
+  .first .badge{background:var(--win);color:#fff}
+  .last .badge{background:var(--last);color:#fff}
+  .rank-name{flex:1;min-width:0}
+  .rank-name b{display:block;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .rank-name small{color:var(--muted);font-size:13px}
+  .first .rank-name small{color:var(--win)}
+  .last .rank-name small{color:var(--last)}
+  .rank-total{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums;text-align:right;min-width:3ch}
+  .rank-total small{display:block;font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+
+  /* Round entry */
+  .entry{display:flex;flex-direction:column;gap:8px}
+  .entry-row{display:flex;align-items:center;gap:10px}
+  .entry-row label{flex:1;min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .entry-row label small{display:block;font-weight:500;color:var(--muted);font-size:12px}
+  .num{width:110px;height:52px;border-radius:12px;border:1.5px solid var(--line);background:#fff;
+    text-align:center;font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;padding:0 8px}
+  .num:focus{outline:none;border-color:var(--focus);box-shadow:0 0 0 3px rgba(47,111,223,.18)}
+  .sign{width:44px;height:52px;border-radius:12px;border:1.5px solid var(--line);background:#faf9f6;font-size:20px;font-weight:700;color:var(--muted)}
+  .sign:active{background:#efece5}
+  .actions{display:flex;gap:8px;margin-top:6px;flex-wrap:wrap}
+  .btn{flex:1;min-height:52px;border-radius:12px;border:0;background:var(--brand);color:#fff;font-weight:700;font-size:17px;padding:0 16px}
+  .btn:active{filter:brightness(1.2)}
+  .btn.ghost{background:#efece5;color:var(--ink)}
+  .btn.danger{background:var(--last-bg);color:var(--last)}
+  .btn.confirm{background:var(--last);color:#fff}
+  .btn:disabled{opacity:.45}
+
+  /* History table */
+  .table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -16px;padding:0 16px;overscroll-behavior-x:contain}
+  table{border-collapse:separate;border-spacing:0;width:100%;font-variant-numeric:tabular-nums}
+  th,td{padding:10px 8px;text-align:center;border-bottom:1px solid var(--line);white-space:nowrap}
+  th{font-size:13px;color:var(--muted);font-weight:700;max-width:90px;overflow:hidden;text-overflow:ellipsis}
+  th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--card);z-index:1}
+  tbody tr.editing td{background:#eef3fd}
+  tfoot td{font-weight:800;border-bottom:0;font-size:17px}
+  .rowbtn{border:0;background:#efece5;border-radius:8px;min-width:36px;height:34px;padding:0 9px;font-size:13px;font-weight:600;margin-left:4px}
+  .rowbtn.del{background:var(--last-bg);color:var(--last)}
+  .rowbtn.del.confirm{background:var(--last);color:#fff}
+
+  /* Players */
+  .players{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+  .prow{display:flex;gap:8px;align-items:center}
+  .txt{flex:1;min-width:0;height:48px;border-radius:12px;border:1.5px solid var(--line);padding:0 12px;font-size:17px;background:#fff}
+  .txt:focus{outline:none;border-color:var(--focus);box-shadow:0 0 0 3px rgba(47,111,223,.18)}
+  .xbtn{flex:none;height:48px;min-width:48px;border-radius:12px;border:0;background:var(--last-bg);color:var(--last);font-weight:700;font-size:15px;padding:0 12px}
+  .xbtn.confirm{background:var(--last);color:#fff}
+  .add{display:flex;gap:8px}
+  .add .btn{flex:none;min-height:48px}
+  .hint{color:var(--muted);font-size:13px;margin:8px 2px 0}
+
+  .toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translate(-50%,140%);
+    background:#1c1d1f;color:#fff;border-radius:999px;padding:10px 12px 10px 18px;display:flex;gap:12px;align-items:center;
+    box-shadow:0 8px 24px rgba(0,0,0,.25);transition:transform .25s cubic-bezier(.2,.8,.2,1);z-index:20;width:max-content;max-width:92vw}
+  .toast.show{transform:translate(-50%,0)}
+  .toast button{background:#fff;color:#1c1d1f;border:0;border-radius:999px;padding:6px 12px;font-weight:700}
+  .toast button[hidden]{display:none}
+  @media (prefers-reduced-motion:reduce){.toast{transition:none}}
+  @media (min-width:600px){ main{padding:20px} .num{width:130px} }
+</style>
+</head>
+<body>
+<header>
+  <div class="row">
+    <h1>Score Tracker<small>Lowest total = Rank 1</small></h1>
+    <button class="hbtn" id="shareBtn" type="button">Share</button>
+  </div>
+</header>
+
+<main id="app">
+  <section id="rankSec" aria-live="polite">
+    <h2>Ranking <span id="roundCount"></span></h2>
+    <div id="ranking"></div>
+  </section>
+
+  <section id="entrySec">
+    <h2 id="entryTitle">Add round</h2>
+    <form class="entry" id="entryForm" autocomplete="off"></form>
+  </section>
+
+  <section id="histSec">
+    <h2>Rounds <span>tap Edit to fix a score</span></h2>
+    <div id="history"></div>
+  </section>
+
+  <section id="playerSec">
+    <h2>Players</h2>
+    <div class="players" id="players"></div>
+    <form class="add" id="addForm" autocomplete="off">
+      <input class="txt" id="newName" placeholder="Player name" aria-label="New player name" enterkeyhint="done">
+      <button class="btn" type="submit">Add</button>
+    </form>
+    <p class="hint">Tip: add many at once with commas, e.g. "Amit, Priya, Rahul".</p>
+  </section>
+
+  <section id="gameSec">
+    <h2>Game</h2>
+    <div class="actions">
+      <button class="btn ghost" type="button" id="newGameBtn" data-label="New game (same players)">New game (same players)</button>
+      <button class="btn danger" type="button" id="resetBtn" data-label="Clear everything">Clear everything</button>
+    </div>
+    <p class="hint">Scores are saved on this phone automatically, even if you close the page.</p>
+  </section>
+</main>
+
+<div class="toast" id="toast" role="status"><span id="toastMsg"></span><button type="button" id="toastBtn" hidden>Undo</button></div>
+
+<script>
+(() => {
+  const KEY = 'scoreTracker.v1';
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const uid = () => Math.random().toString(36).slice(2, 10);
+  const fmt = n => (Math.round(n * 100) / 100).toLocaleString('en-IN');
+
+  let S = load();
+  let editingId = null;        // round being edited, or null for a new round
+  let draft = {};              // playerId -> typed text
+
+  function load() {
+    try {
+      const s = JSON.parse(localStorage.getItem(KEY));
+      if (s && Array.isArray(s.players) && Array.isArray(s.rounds)) return s;
+    } catch (e) {}
+    return { players: [], rounds: [] };
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+
+  function parseNum(v) {
+    v = String(v ?? '').trim().replace(/,/g, '').replace(/−/g, '-');
+    if (v === '' || v === '-') return 0;
+    const n = Number(v);
+    return Number.isFinite(n) ? n : NaN;
+  }
+
+  function totals() {
+    const t = {};
+    S.players.forEach(p => t[p.id] = 0);
+    S.rounds.forEach(r => { for (const pid in r.scores) if (pid in t) t[pid] += r.scores[pid]; });
+    return t;
+  }
+
+  // Lowest total first. Equal totals share a rank (1, 1, 3 ...).
+  function ranking() {
+    const t = totals();
+    const list = S.players.map((p, i) => ({ ...p, i, total: t[p.id] }));
+    list.sort((a, b) => a.total - b.total || a.i - b.i);
+    list.forEach(x => x.rank = 1 + list.filter(y => y.total < x.total).length);
+    return list;
+  }
+
+  /* ---------- render ---------- */
+  function render() {
+    renderRanking(); renderEntry(); renderHistory(); renderPlayers();
+    const none = S.players.length === 0;
+    $('entrySec').hidden = none;
+    $('histSec').hidden = S.rounds.length === 0;
+    $('gameSec').hidden = none;
+    $('playerSec').style.order = none ? -1 : '';
+    $('shareBtn').hidden = S.rounds.length === 0;
+  }
+
+  function renderRanking() {
+    const el = $('ranking');
+    const n = S.rounds.length;
+    $('roundCount').textContent = n ? `${n} round${n > 1 ? 's' : ''}` : '';
+    if (!S.players.length) { el.innerHTML = '<p class="empty">Add the players first, then enter each round\'s counts.</p>'; return; }
+    const list = ranking();
+    const maxRank = Math.max(...list.map(x => x.rank));
+    const multi = list.length > 1 && n > 0 && maxRank > 1;
+    el.innerHTML = '<ol class="rank-list">' + list.map(x => {
+      const cls = multi && x.rank === 1 ? 'first' : multi && x.rank === maxRank ? 'last' : '';
+      const tag = cls === 'first' ? 'Leading · lowest total' : cls === 'last' ? 'Last · highest total' : `Rank ${x.rank}`;
+      return `<li class="rank-item ${cls}">
+        <div class="badge" aria-label="Rank ${x.rank}">${x.rank}</div>
+        <div class="rank-name"><b>${esc(x.name)}</b><small>${tag}</small></div>
+        <div class="rank-total">${fmt(x.total)}<small>total</small></div></li>`;
+    }).join('') + '</ol>';
+  }
+
+  function renderEntry() {
+    if (!S.players.length) { $('entryForm').innerHTML = ''; return; }
+    const t = totals();
+    const editing = editingId && S.rounds.find(r => r.id === editingId);
+    const num = editing ? S.rounds.indexOf(editing) + 1 : S.rounds.length + 1;
+    $('entryTitle').textContent = editing ? `Editing round ${num}` : `Add round ${num}`;
+    $('entryForm').innerHTML = S.players.map((p, i) => `
+      <div class="entry-row">
+        <label for="in_${p.id}">${esc(p.name)}<small>Total so far: ${fmt(t[p.id])}</small></label>
+        <button type="button" class="sign" data-sign="${p.id}" aria-label="Make ${esc(p.name)}'s count negative or positive">±</button>
+        <input class="num" id="in_${p.id}" data-pid="${p.id}" type="text" inputmode="decimal" placeholder="0"
+          enterkeyhint="${i === S.players.length - 1 ? 'done' : 'next'}" value="${esc(draft[p.id] ?? '')}">
+      </div>`).join('') + `
+      <div class="actions">
+        ${editing ? '<button type="button" class="btn ghost" id="cancelEdit">Cancel</button>' : ''}
+        <button type="submit" class="btn">${editing ? 'Save changes' : 'Add round'}</button>
+      </div>`;
+  }
+
+  function renderHistory() {
+    const el = $('history');
+    if (!S.rounds.length) { el.innerHTML = ''; return; }
+    const t = totals();
+    const head = S.players.map(p => `<th title="${esc(p.name)}">${esc(p.name)}</th>`).join('');
+    const rows = S.rounds.map((r, i) => `
+      <tr class="${r.id === editingId ? 'editing' : ''}">
+        <td>R${i + 1}</td>
+        ${S.players.map(p => `<td>${r.scores[p.id] == null ? '–' : fmt(r.scores[p.id])}</td>`).join('')}
+        <td><button type="button" class="rowbtn" data-edit="${r.id}">Edit</button><button type="button" class="rowbtn del" data-del="${r.id}" data-label="✕" aria-label="Delete round ${i + 1}">✕</button></td>
+      </tr>`).join('');
+    el.innerHTML = `<div class="table-wrap"><table>
+      <thead><tr><th>#</th>${head}<th></th></tr></thead>
+      <tbody>${rows}</tbody>
+      <tfoot><tr><td>Total</td>${S.players.map(p => `<td>${fmt(t[p.id])}</td>`).join('')}<td></td></tr></tfoot>
+    </table></div>`;
+  }
+
+  function renderPlayers() {
+    $('players').innerHTML = S.players.map(p => `
+      <div class="prow">
+        <input class="txt" data-rename="${p.id}" value="${esc(p.name)}" aria-label="Rename ${esc(p.name)}" enterkeyhint="done">
+        <button type="button" class="xbtn" data-remove="${p.id}" data-label="Remove" aria-label="Remove ${esc(p.name)}">Remove</button>
+      </div>`).join('');
+  }
+
+  /* ---------- helpers ---------- */
+  let toastTimer;
+  function toast(msg, undoFn) {
+    $('toastMsg').textContent = msg;
+    const b = $('toastBtn');
+    b.hidden = !undoFn;
+    b.onclick = () => { undoFn && undoFn(); hideToast(); };
+    $('toast').classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(hideToast, undoFn ? 6000 : 2200);
+  }
+  function hideToast() { $('toast').classList.remove('show'); }
+
+  // Two-tap confirm: first tap arms the button, second tap within 3 s acts.
+  function armed(btn, text = 'Tap again to confirm') {
+    if (btn.dataset.armed === '1') { btn.dataset.armed = ''; return true; }
+    btn.dataset.armed = '1';
+    btn.classList.add('confirm');
+    btn.textContent = text;
+    setTimeout(() => {
+      if (!btn.isConnected) return;
+      btn.dataset.armed = ''; btn.classList.remove('confirm'); btn.textContent = btn.dataset.label;
+    }, 3000);
+    return false;
+  }
+
+  function addPlayers(raw) {
+    const names = raw.split(',').map(s => s.trim()).filter(Boolean);
+    if (!names.length) return;
+    names.forEach(name => S.players.push({ id: uid(), name: name.slice(0, 40) }));
+    save(); render();
+    toast(names.length > 1 ? `${names.length} players added` : `${names[0]} added`);
+  }
+
+  /* ---------- events ---------- */
+  $('addForm').addEventListener('submit', e => {
+    e.preventDefault();
+    addPlayers($('newName').value);
+    $('newName').value = '';
+    $('newName').focus();
+  });
+
+  $('players').addEventListener('change', e => {
+    const id = e.target.dataset.rename; if (!id) return;
+    const p = S.players.find(x => x.id === id);
+    const name = e.target.value.trim().slice(0, 40);
+    if (!name) { e.target.value = p.name; return; }
+    p.name = name; save(); render();
+  });
+  $('players').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.rename) e.target.blur(); });
+  $('players').addEventListener('click', e => {
+    const btn = e.target.closest('[data-remove]'); if (!btn) return;
+    const p = S.players.find(x => x.id === btn.dataset.remove);
+    if (!armed(btn, 'Sure?')) return;
+    const snap = JSON.stringify(S);
+    S.players = S.players.filter(x => x.id !== p.id);
+    S.rounds.forEach(r => delete r.scores[p.id]);
+    delete draft[p.id];
+    save(); render();
+    toast(`${p.name} removed`, () => { S = JSON.parse(snap); save(); render(); });
+  });
+
+  const form = $('entryForm');
+  form.addEventListener('input', e => {
+    const pid = e.target.dataset.pid; if (!pid) return;
+    draft[pid] = e.target.value;
+    e.target.style.borderColor = Number.isNaN(parseNum(e.target.value)) ? 'var(--last)' : '';
+  });
+  form.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' || !e.target.dataset.pid) return;
+    e.preventDefault();
+    const inputs = [...form.querySelectorAll('.num')];
+    const i = inputs.indexOf(e.target);
+    if (i < inputs.length - 1) { inputs[i + 1].focus(); inputs[i + 1].select(); }
+    else form.requestSubmit();
+  });
+  form.addEventListener('click', e => {
+    const s = e.target.closest('[data-sign]');
+    if (s) {
+      const inp = $('in_' + s.dataset.sign);
+      let v = inp.value.trim();
+      v = v.startsWith('-') ? v.slice(1) : '-' + v;
+      inp.value = v; draft[s.dataset.sign] = v; inp.focus();
+      return;
+    }
+    if (e.target.id === 'cancelEdit') { editingId = null; draft = {}; render(); }
+  });
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const scores = {};
+    for (const p of S.players) {
+      const n = parseNum(draft[p.id]);
+      if (Number.isNaN(n)) { toast(`"${draft[p.id]}" is not a number for ${p.name}`); $('in_' + p.id).focus(); return; }
+      scores[p.id] = n;
+    }
+    if (editingId) {
+      const r = S.rounds.find(x => x.id === editingId);
+      if (r) r.scores = scores;
+      toast(`Round ${S.rounds.indexOf(r) + 1} updated`);
+    } else {
+      S.rounds.push({ id: uid(), scores });
+      toast(`Round ${S.rounds.length} added`);
+    }
+    editingId = null; draft = {};
+    save(); render();
+    const first = form.querySelector('.num');
+    if (first && document.activeElement && document.activeElement.classList.contains('num')) first.focus();
+    $('rankSec').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  });
+
+  $('history').addEventListener('click', e => {
+    const ed = e.target.closest('[data-edit]');
+    if (ed) {
+      const r = S.rounds.find(x => x.id === ed.dataset.edit);
+      editingId = r.id;
+      draft = {};
+      S.players.forEach(p => { if (r.scores[p.id] != null) draft[p.id] = String(r.scores[p.id]); });
+      render();
+      $('entrySec').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
+    const del = e.target.closest('[data-del]');
+    if (del) {
+      if (!armed(del, 'Sure?')) return;
+      const idx = S.rounds.findIndex(x => x.id === del.dataset.del);
+      const [removed] = S.rounds.splice(idx, 1);
+      if (editingId === removed.id) { editingId = null; draft = {}; }
+      save(); render();
+      toast(`Round ${idx + 1} deleted`, () => { S.rounds.splice(idx, 0, removed); save(); render(); });
+    }
+  });
+
+  $('newGameBtn').addEventListener('click', e => {
+    if (!armed(e.currentTarget)) return;
+    const snap = JSON.stringify(S);
+    S.rounds = []; editingId = null; draft = {};
+    save(); render();
+    toast('New game started', () => { S = JSON.parse(snap); save(); render(); });
+  });
+  $('resetBtn').addEventListener('click', e => {
+    if (!armed(e.currentTarget)) return;
+    const snap = JSON.stringify(S);
+    S = { players: [], rounds: [] }; editingId = null; draft = {};
+    save(); render();
+    toast('Cleared', () => { S = JSON.parse(snap); save(); render(); });
+  });
+
+  $('shareBtn').addEventListener('click', async () => {
+    const list = ranking();
+    const text = `Scores after ${S.rounds.length} round${S.rounds.length > 1 ? 's' : ''} (lowest total wins)\n` +
+      list.map(x => `${x.rank}. ${x.name}: ${fmt(x.total)}`).join('\n');
+    try {
+      if (navigator.share) { await navigator.share({ title: 'Score ranking', text }); return; }
+    } catch (err) { if (err && err.name === 'AbortError') return; }
+    try { await navigator.clipboard.writeText(text); toast('Ranking copied, paste it in WhatsApp'); }
+    catch (err) { window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener'); }
+  });
+
+  window.addEventListener('storage', e => { if (e.key === KEY) { S = load(); render(); } });
+
+  render();
+})();
+</script>
+</body>
+</html>
