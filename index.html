@@ -13,7 +13,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <style>
   :root{
-    --bg:#f3f1ec; --card:#ffffff; --ink:#1c1d1f; --muted:#6b6e72; --line:#e3e0d8;
+    --bg:#e9efec; --card:#ffffff; --ink:#1c1d1f; --muted:#6b6e72; --line:#d6e0db;
     --brand:#16302b; --brand-ink:#ffffff; --win:#1f7a4d; --win-bg:#e6f3ec;
     --last:#b3412e; --last-bg:#fbeae6; --focus:#2f6fdf; --radius:16px;
   }
@@ -43,12 +43,12 @@
 
   /* Ranking */
   .rank-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
-  .rank-item{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;background:#faf9f6;
+  .rank-item{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;background:#f5f8f6;
     border:1px solid var(--line)}
   .rank-item.first{background:var(--win-bg);border-color:#bfe0cd}
   .rank-item.last{background:var(--last-bg);border-color:#f0c9c0}
   .badge{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:800;
-    background:#ebe8e0;font-size:17px;font-variant-numeric:tabular-nums}
+    background:#dfe7e3;font-size:17px;font-variant-numeric:tabular-nums}
   .first .badge{background:var(--win);color:#fff}
   .last .badge{background:var(--last);color:#fff}
   .rank-name{flex:1;min-width:0}
@@ -67,12 +67,12 @@
   .num{width:110px;height:52px;border-radius:12px;border:1.5px solid var(--line);background:#fff;
     text-align:center;font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;padding:0 8px}
   .num:focus{outline:none;border-color:var(--focus);box-shadow:0 0 0 3px rgba(47,111,223,.18)}
-  .sign{width:44px;height:52px;border-radius:12px;border:1.5px solid var(--line);background:#faf9f6;font-size:20px;font-weight:700;color:var(--muted)}
-  .sign:active{background:#efece5}
+  .sign{width:44px;height:52px;border-radius:12px;border:1.5px solid var(--line);background:#f5f8f6;font-size:20px;font-weight:700;color:var(--muted)}
+  .sign:active{background:#e6ede9}
   .actions{display:flex;gap:8px;margin-top:6px;flex-wrap:wrap}
   .btn{flex:1;min-height:52px;border-radius:12px;border:0;background:var(--brand);color:#fff;font-weight:700;font-size:17px;padding:0 16px}
   .btn:active{filter:brightness(1.2)}
-  .btn.ghost{background:#efece5;color:var(--ink)}
+  .btn.ghost{background:#e6ede9;color:var(--ink)}
   .btn.danger{background:var(--last-bg);color:var(--last)}
   .btn.confirm{background:var(--last);color:#fff}
   .btn:disabled{opacity:.45}
@@ -85,7 +85,7 @@
   th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--card);z-index:1}
   tbody tr.editing td{background:#eef3fd}
   tfoot td{font-weight:800;border-bottom:0;font-size:17px}
-  .rowbtn{border:0;background:#efece5;border-radius:8px;min-width:36px;height:34px;padding:0 9px;font-size:13px;font-weight:600;margin-left:4px}
+  .rowbtn{border:0;background:#e6ede9;border-radius:8px;min-width:36px;height:34px;padding:0 9px;font-size:13px;font-weight:600;margin-left:4px}
   .rowbtn.del{background:var(--last-bg);color:var(--last)}
   .rowbtn.del.confirm{background:var(--last);color:#fff}
 
